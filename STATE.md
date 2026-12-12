@@ -1,6 +1,6 @@
 # Development state • 13 December 2026
 
-Production https://relief.pm4gis.nz/ on Vercel with DNS only at Cloudflare. Preview https://relief-kj0ajru7w-duanewilkins-2039s-projects.vercel.app/ may require team access. First Vercel creation defaulted to production on its generated hostname. Subsequent river revision staged separately before production. No existing Manu deployment changed.
+Production https://relief.pm4gis.nz/ on Vercel with DNS only at Cloudflare. Preview https://relief-420et6g2s-duanewilkins-2039s-projects.vercel.app/ may require team access. First Vercel creation defaulted to production on its generated hostname. Subsequent river revision staged separately before production. No existing Manu deployment changed.
 
 The Manu, Easy, Cinematic and Manu3D entry HTML matched. Manu2 and Test add React to an ordered script loader. Studio has its own built bundle. Ultra, Earth and 2001 have separate entry points. The public Manu2 repository returned empty, and the guide URL tested returned 404. Review covered published entry points, selected Manu2 loader and LINZ code, supplied history and deployment metadata, not an exhaustive source audit.
 
@@ -19,3 +19,7 @@ For browser tests install Python Playwright, set CHROME to a compatible test Chr
 ## Next
 
 Run full-duration 1080p30 and 60 terrain exports on physical GPUs and measure peak memory, timestamps and clearance. Check direct disk and VP9 fallback. Validate LINZ imagery and historic splits with an authorised key, including no-data pixels and regional attribution. Test mobile, failure recovery and search in additional browsers. Camera reversal on hairpins and abrupt altitude corrections remain possible. The surface flattens negative elevations to sea level. Imported routes support only the first GeoJSON Point or LineString. Multi-scene editing, narration, buildings, cultural data overlays, full river-to-sea coverage, GPX/KML, long-range terrain, advanced atmosphere and resumable rendering remain open.
+
+## Public LINZ configuration update
+
+The supplied public Basemaps key is configured in geo.js. Surface now controls the map and preview. The shaded default is unchanged. All 72 Aoraki imagery and elevation tiles returned HTTP 200 and full opacity. Chromium replayed these tiles through the editor and exported 30 frames in a 1.000 s 720p MP4. A single pre-1990 test tile had imagery but the post-1989 sample was transparent. Full historical comparisons remain unverified.

@@ -3,6 +3,7 @@
 <main><aside>
 <h3>Location</h3><select id=examples aria-label="Examples"><option value="">Choose an example…</option></select>
 <form id=find><input placeholder="Find a place or lat, lon" id=query required><button>Find</button></form><div id=results></div>
+<label>Surface<select id=surface><option value=terrain>Shaded relief</option><option value=aerial>LINZ aerial</option><option value=pre>Before 1990</option><option value=post>1990 onwards</option><option value=split>Pre-1990 | Current</option></select></label>
 <div id=map></div>
 <div class=row><button id=clear>Clear route</button><button id=undo>Undo</button><button id=redo>Redo</button></div>
 <p id=hint></p>
@@ -11,8 +12,8 @@
 <label>Clearance (m)<input type=number min=50 max=12000 id=height></label>
 <label id=orbit>Orbit radius (m)<input type=number min=150 max=20000 id=radius></label>
 <details><summary>Landscape and titles</summary>
-<label>Surface<select id=surface><option value=terrain>Shaded relief</option><option value=aerial>LINZ aerial</option><option value=pre>Before 1990</option><option value=post>1990 onwards</option><option value=split>Pre-1990 | Current</option></select></label>
-<label>LINZ key<input id=key type=password placeholder="This tab only"></label>
+
+<label>Override key<input id=key type=password placeholder="Public key active"></label>
 <label>Detail<select id=detail><option value=11>Regional</option><option value=13>Local</option><option value=15>Close</option></select></label>
 <label>Light<select id=light><option>Daylight</option><option>Warm</option><option>Cool</option></select></label>
 <label>Distance haze<input id=haze type=range min=0 max=100></label>

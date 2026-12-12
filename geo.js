@@ -1,3 +1,4 @@
+export const publicBasemapsKey='c01m7c9k7p0xbs8rgc3k0qsf047'
 export const examples=[
 ['Aoraki/Mount Cook',170.141925778,-43.595347559,4700],
 ['Mitre Peak',167.856166667,-44.632722222,2800],

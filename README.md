@@ -6,7 +6,7 @@ Choose Aoraki/Mount Cook or the upper Ōrongorongo River and press Play. Change 
 
 ## Build and deployment
 
-Serve the public directory as static files over HTTPS. No server runtime, secrets or functions are needed. For a local build use Node 22 or newer, run npm ci, npm run build, npm test, then python -m http.server 8080 -d public and open http://localhost:8080. The generated bundle includes Leaflet, Three.js and Mediabunny. Do not publish local projects or add keys to the source. Deploy only public/ using Vercel static hosting or Cloudflare Pages. Hosting quotas and external service terms apply.
+Serve the public directory as static files over HTTPS. No server runtime, secrets or functions are needed. For a local build use Node 22 or newer, run npm ci, npm run build, npm test, then python -m http.server 8080 -d public and open http://localhost:8080. The generated bundle includes Leaflet, Three.js and Mediabunny. Only the public browser key belongs in geo.js. Keep private credentials and local projects out of deployments. Deploy only public/ using Vercel static hosting or Cloudflare Pages. Hosting quotas and external service terms apply.
 
 ## Project format
 
@@ -25,7 +25,7 @@ The URL templates live in geo.js. The two bundled models are 768 × 768 PNG heig
 | Provider | Format and coverage | Access and fallback |
 |---|---|---|
 | AWS Terrain Tiles via Mapzen | Global Web Mercator PNG 256 px, RGB integer / 256 minus 32768 m. Native resolution varies. | Public direct GET. Bundled samples for two matching extents. Missing tiles stop preparation. |
-| LINZ Basemaps | NZ Web Mercator elevation PNG terrain-rgb, RGB integer / 10 minus 10000 m. Aerial and scanned WebP are resampled to 256 px per tile. | User-supplied permitted browser key. Clear the key and choose shaded relief if coverage or access fails. No explicit persistent tile cache. |
+| LINZ Basemaps | NZ Web Mercator elevation PNG terrain-rgb, RGB integer / 10 minus 10000 m. Aerial and scanned WebP are resampled to 256 px per tile. | Public browser key in geo.js with a page-only override. Choose shaded relief if coverage or access fails. No explicit persistent tile cache. |
 | LINZ NZ Place Names via ArcGIS | NZ features as WGS84 GeoJSON points, up to eight results | Public GET. Use coordinates or examples on failure. |
 
 Check public/credits.txt for attribution, source URLs and dependency licences. Keyed imagery, historical permissions and provider-specific export credits require verification before distribution. No claim is made about capture date at any specific location. For a site-restricted key contact basemaps@linz.govt.nz.
