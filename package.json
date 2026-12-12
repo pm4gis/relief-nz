@@ -1,0 +1,20 @@
+{
+  "name": "relief-nz",
+  "version": "0.1.0",
+  "description": "",
+  "main": "app.js",
+  "scripts": {
+    "test": "node test.js",
+    "build": "esbuild app.js --bundle --minify --outfile=public/app.js --loader:.png=dataurl"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "esbuild": "^0.25.10",
+    "leaflet": "^1.9.4",
+    "mediabunny": "^1.26.0",
+    "three": "^0.180.0"
+  }
+}

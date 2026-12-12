@@ -1,0 +1,27 @@
+import threading,http.server,functools
+server=http.server.HTTPServer(("127.0.0.1",8021),functools.partial(http.server.SimpleHTTPRequestHandler,directory="public"))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+from playwright.sync_api import sync_playwright
+import time,sys
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=__import__('os').getenv('CHROME','/tmp/chromium'),args=['--no-proxy-server','--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+ p=b.new_page(viewport={'width':1360,'height':900},ignore_https_errors=True)
+ p.on('pageerror',lambda e:print(e,flush=True))
+ p.goto(sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8021',wait_until='domcontentloaded')
+ p.wait_for_timeout(2500)
+ p.select_option('#examples','river')
+ p.wait_for_timeout(2000)
+ print(p.inner_text('#status'))
+ p.locator('#time').evaluate('(e)=>{e.value=5000;e.dispatchEvent(new Event("input"))}')
+ p.screenshot(path='/tmp/valley.jpg')
+ p.locator('#duration').fill('2');p.locator('#duration').blur()
+ p.locator('#export').click(timeout=10000)
+ p.get_by_text('Download video').click()
+ p.wait_for_timeout(1200);p.locator('#cancel').click()
+ p.wait_for_function("document.querySelector('#status').textContent==='Cancelled'",timeout=10000)
+ print('cancel ok')
+ p.reload();p.wait_for_timeout(2000);print(p.input_value('#name'),p.input_value('#duration'),p.inner_text('#status'))
+ p.locator('#time').evaluate('(e)=>{e.value=0;e.dispatchEvent(new Event("input"))}')
+ p.locator('#export').click(timeout=12000)
+ with p.expect_download(timeout=120000) as d:p.get_by_text('Download video').click()
+ d.value.save_as('/tmp/river.mp4')
