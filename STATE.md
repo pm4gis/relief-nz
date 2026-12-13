@@ -1,29 +1,21 @@
-# Development state • 13 December 2026
+# Relief 0.2 development state
 
-Production https://relief.pm4gis.nz/ on Vercel with DNS only at Cloudflare. Preview https://relief-hnmciw1ia-duanewilkins-2039s-projects.vercel.app/ may require team access. First Vercel creation defaulted to production on its generated hostname. Subsequent river revision staged separately before production. No existing Manu deployment changed.
+13 December 2026 · [Public editor](https://relief.pm4gis.nz/) · [Preview](https://relief-mxe9bt1zk-duanewilkins-2039s-projects.vercel.app/) (Vercel team access may be required).
 
-The Manu, Easy, Cinematic and Manu3D entry HTML matched. Manu2 and Test add React to an ordered script loader. Studio has its own built bundle. Ultra, Earth and 2001 have separate entry points. The public Manu2 repository returned empty, and the guide URL tested returned 404. Review covered published entry points, selected Manu2 loader and LINZ code, supplied history and deployment metadata, not an exhaustive source audit.
+## Architecture and decisions
 
-Leaflet handles editing independently of Three.js so background tile events cannot affect captured frames. geo.js fits a padded fixed grid over the entire route, rounds corners and samples by arc length. scene.js prepares four requests at once and one 589,824-vertex mesh. A local Mercator scale, fixed far fade and finite surface favour compact shots. No globe curvature or adaptive horizon. movie.js uses explicit timestamps with awaited encoder backpressure. Disk mode streams chunks. In-memory output is limited by an estimated 300 MB threshold. No audio.
+The existing Manu applications remain independent. Leaflet provides editing. Three.js renders local coordinates around a Web Mercator anchor. WebCodecs and Mediabunny encode fixed frame times from the same render function used in preview. Hosting serves static files only. No server-side tile proxy or application database. The public LINZ browser key is configured in geo.js. Live service availability, traffic limits and hosting quotas still apply.
 
-## Executed
+The previous 6 × 6 grid limited both horizon coverage and foreground detail. In aerial, aerial with labels and LINZ hillshade modes, lod.js now starts with 16 coarse patches and ranks subdivisions using 161 camera path positions, forward samples and the orbit subject. It refines the highest-scoring cells up to a quality-dependent limit. This is a distance and direction heuristic, not an exact per-pixel visibility calculation. landscape.js prepares all imagery and terrain before preview or export. Shared positions use identical heights. Fine edges snap to the coarse grid. High and Ultra add higher zoom imagery to priority patches. The renderer approximates Earth curvature with a camera-relative quadratic drop and uses a finite distance fade.
 
-- npm test checked six orbits, near-duplicate rejection, endpoints and per-step distance.
-- Chromium 138.0.7204.0 using SwiftShader on a virtual AMD EPYC 9V74, viewport 1360 × 900. Local Aoraki H.264 720p30 gave 30 frames in 1.000 s, 7.6 s to render. Eight seconds gave 240 frames in 63.2 s.
-- River example loaded, scrubbed, cancelled, reloaded autosave and exported H.264 1080p30, 60 frames in 2.000 s. Test duration was deliberately shortened. The editor map backdrop was amended afterwards.
-- Same export module using a synthetic 160 × 90 counter gave 1,800 and 3,600 frames over 60.000 s at 30 and 60 fps respectively. Counts and durations read with FFprobe.
-- Terrain tile responses for the bundled areas returned cross-origin access. Place-name queries and the river pilot returned geographic features. No browser authorisation was established for inherited keys.
+The separate legacy pipeline remains for printed Topo, historical imagery, comparison shots and backup terrain. This keeps printed scales consistent and avoids expanding historical coverage requirements. Labels are independent of the imagery cache. IndexedDB holds up to 384 fresh public LINZ raster responses up to 512 KiB each, evicted oldest insertion first. Override keys bypass this store. Version 1 projects without a terrain quality field open in Standard. See README.md for data, credits, cache, test and deployment instructions.
 
-For browser tests install Python Playwright, set CHROME to a compatible test Chromium binary and run python check.py and python regression.py separately. For the counter run node_modules/.bin/esbuild timing.js --bundle --outfile=/tmp/timing.js then python timing.py. Test scripts target an isolated Linux test container. Inspect output with ffprobe -v error -show_streams.
+## Verification
 
-## Next
+- npm test checked all six orbits and the connected upper Ōrongorongo reach at three quality levels. All 4,120 shared patch boundaries matched. Each of 1,201 camera samples per case occupied exactly one patch.
+- Real LINZ tiles were downloaded separately and replayed through Chromium 138.0.7204.0 using SwiftShader on a virtual AMD EPYC 9V74. Screen size 1360 × 900. Timings include concurrent tests and do not estimate hardware-accelerated performance.
+- Aoraki Standard prepared zoom 9–12 with 111 m finest mesh spacing and High zoom 9–13 with 28 m spacing. After reload 116/116 and 200/200 prepared rasters respectively came from IndexedDB. Place names and the separate editor map may still request tiles. High exported 30 frames of 1080p30 in 108.9 s with no new LINZ requests during encoding.
+- A simulated 503 stopped preparation. Cancellation, retry, disabled storage and clearing all passed. A 400-response synthetic cache test stayed at 384 entries, bypassed private responses and cleared to zero.
+- Standard Aoraki orbit, 1080p30 H.264, 60.000 s, 1,800 distinct presentation times. Export took 1,043 s. No geographic requests during encoding.
 
-Run full-duration 1080p30 and 60 terrain exports on physical GPUs and measure peak memory, timestamps and clearance. Check direct disk and VP9 fallback. Validate LINZ imagery and historic splits with an authorised key, including no-data pixels and regional attribution. Test mobile, failure recovery and search in additional browsers. Camera reversal on hairpins and abrupt altitude corrections remain possible. The surface flattens negative elevations to sea level. Imported routes support only the first GeoJSON Point or LineString. Multi-scene editing, narration, buildings, cultural data overlays, full river-to-sea coverage, GPX/KML, long-range terrain, advanced atmosphere and resumable rendering remain open.
-
-## Public LINZ configuration update
-
-The supplied public Basemaps key is configured in geo.js. Surface now controls the map and preview. The initial shaded default was replaced in the next update. All 72 Aoraki imagery and elevation tiles returned HTTP 200 and full opacity. Chromium replayed these tiles through the editor and exported 30 frames in a 1.000 s 720p MP4. A single pre-1990 test tile had imagery but the post-1989 sample was transparent. Full historical comparisons remain unverified.
-
-## LINZ-first update
-
-New shots and examples use LINZ aerial and Topographic v2 place_labels over LINZ terrain-rgb. Existing saved surface choices are preserved. The central 16 vector tiles provide projected names for the shot. Terrain sampling and text bounds limit occluded or overlapping labels. Abrupt label changes remain possible. Topo raster includes printed text. Only the explicit backup uses Mapzen. The 72 new Aoraki vector and Topo test requests returned data or HTTP 204 for empty tiles. Chromium replayed downloaded LINZ tiles for labelled aerial, plain aerial, Topo and LINZ hillshade. The labelled export produced 30 frames in 1.000 s at 720p. Full historical comparison remains untested.
+- The connected upper Ōrongorongo route produced Standard 1080p60, 60.000 s and 3,600 distinct frame timestamps. Export took 1,675 s with zero LINZ requests during encoding. The test render showed the valley route and LINZ place labels in Chromium. Verification used the same virtual software-rendered browser as Aoraki.

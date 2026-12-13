@@ -1,3 +1,4 @@
+import {landscape} from './landscape.js'
 import {shotLabels,drawLabels} from './labels.js'
 import * as T from 'three'
 import {plan,route,sources,dist} from './geo.js'
@@ -30,16 +31,12 @@ async function mosaic(src,g,key,signal,tick){
  }))
  return c
 }
-let renderer
-export async function build(p,key,signal,notify){
- const g=plan(p),linz=p.surface!=='terrain',split=p.surface==='split'
- if(linz&&!key)throw Error('Add a LINZ Basemaps key in Landscape and titles or choose Shaded relief.')
- const labelled=p.surface==='labelled',textured=linz&&p.surface!=='shade'
- let total=split?108:labelled?88:textured?72:36,done=0
+function cleanupMaps(maps,geom,mat){maps.forEach(m=>m.dispose());geom.dispose();mat.dispose()}
+async function legacy(p,g,key,signal,notify){
+ const linz=p.surface!=='terrain',split=p.surface==='split',textured=linz,labelled=false
+ let total=split?108:linz?72:36,done=0
  const get=s=>mosaic(s,g,key,signal,n=>{done+=n;notify('Preparing '+s+' · '+done+' / '+total,done/total)})
  let dem=await get(linz?'dem':'terrain'),images=textured?[await get(split?'pre':labelled?'aerial':p.surface)]:[]
- const names=labelled?await shotLabels(g,key,signal,()=>{done++;notify('Preparing LINZ labels · '+done+' / '+total,done/total)}):[]
- const projected=new T.Vector3()
  if(split)images.push(await get('aerial'))
  signal.throwIfAborted()
  const N=dem.width,W=g.w*6,step=W/N,H=new Float32Array(N*N),pixels=dem.getContext('2d').getImageData(0,0,N,N).data
@@ -65,7 +62,22 @@ export async function build(p,key,signal,notify){
  let maps=images.map(im=>{let m=new T.CanvasTexture(im);m.colorSpace=T.SRGBColorSpace;m.anisotropy=4;return m})
  let mat=new T.MeshBasicMaterial({vertexColors:true,map:maps[0]||null,color:p.light==='Warm'?0xffe4c9:p.light==='Cool'?0xd4eaff:0xffffff})
  scene.add(new T.Mesh(geom,mat))
- const pts=p.points.map(g.xy),orbit=pts.length===1,path=route(pts,p.radius),cam=new T.PerspectiveCamera(50,16/9,2,W*2)
+ return {scene,ground,mat,maps,far:W*2,dispose:()=>cleanupMaps(maps,geom,mat),statsLine:'Zoom '+g.z+' · '+Math.round(step)+' m mesh · '+total+' tiles'}
+}
+let renderer
+export async function build(p,key,signal,notify){
+ const g=plan(p),linz=p.surface!=='terrain',split=p.surface==='split'
+ if(linz&&!key)throw Error('Add a LINZ Basemaps key in Landscape and titles or choose Shaded relief.')
+ const labelled=p.surface==='labelled',adaptive=['aerial','labelled','shade'].includes(p.surface),W=g.w*6
+ const pts=p.points.map(g.xy),orbit=pts.length===1,path=route(pts,p.radius)
+ let count=0
+ const names=labelled?await shotLabels(g,key,signal,()=>{count++;notify('Preparing LINZ labels · '+count+' / 16',count/320)}):[]
+ const projected=new T.Vector3()
+ const model=adaptive?await landscape(p,g,path,orbit?pts[0]:null,key,signal,(s,v)=>notify(s,.05+.95*v),shade):await legacy(p,g,key,signal,notify)
+ const {scene,ground,mat,maps,far,dispose,statsLine}=model
+ try{
+ signal.throwIfAborted()
+ const cam=new T.PerspectiveCamera(50,16/9,2,Math.max(far,50000))
  const smooth=t=>{
  let x=0,y=0
  for(let j=-10;j<=10;j++){let q=path(t+j*.00065),wt=(11-Math.abs(j))/121;x+=q[0]*wt;y+=q[1]*wt}
@@ -101,5 +113,6 @@ export async function build(p,key,signal,notify){
  ctx.fillText(linz?'© Toitū Te Whenua LINZ · CC BY 4.0':'Terrain via Mapzen · © Crown copyright 2011 Land Information New Zealand and the New Zealand Government · USGS / NOAA',w*.02,h*.975,w*.96)
  ctx.restore()
  }
- return {render,update(next){p=next},stats:'Zoom '+g.z+' · '+Math.round(step)+' m mesh · '+total+' tiles'+(labelled?' · '+names.length+' names':''),dispose(){maps.forEach(m=>m.dispose());geom.dispose();mat.dispose()}}
+ return {render,update(next){p=next},stats:statsLine,dispose}
+ }catch(e){dispose();throw e}
 }

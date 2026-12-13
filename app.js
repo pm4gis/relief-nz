@@ -1,3 +1,4 @@
+import {clearTiles,countTiles,enabled} from './tile-cache.js'
 import {labels} from './labels.js'
 import river from './river.js'
 import L from 'leaflet'
@@ -6,11 +7,12 @@ import {examples,sources,publicBasemapsKey} from './geo.js'
 import {build,bitmap,shade,url,canvas} from './scene.js'
 import {movie,save} from './movie.js'
 const $=id=>document.getElementById(id),status=s=>$('status').textContent=s,bind=(id,f)=>$(id).onclick=f
-const sample=([name,x,y,radius])=>({version:1,name,points:[[x,y]],radius,height:800,motion:'Scenic',duration:30,detail:11,surface:'labelled',light:'Daylight',haze:0,title:name})
+const sample=([name,x,y,radius])=>({version:1,name,points:[[x,y]],radius,height:800,motion:'Scenic',duration:30,quality:'Standard',detail:11,surface:'labelled',light:'Daylight',haze:0,title:name})
 let p=sample(examples[0]),scene,playing=false,controller,history=[],future=[],dirty=true
 const fields=Object.keys(p).filter(k=>!['version','points'].includes(k))
 try{if(localStorage.relief)p=validate(JSON.parse(localStorage.relief))}catch{}
 function validate(o){
+ if(o&&o.version===1&&o.quality===undefined)o.quality='Standard'
  if(o.version!==1||!Array.isArray(o.points)||o.points.length>2000||!o.points.every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)&&q[0]>=165&&q[0]<=180&&q[1]>=-48&&q[1]<=-33))throw Error('Use NZ mainland coordinates, longitude then latitude, up to 2,000 points.')
  for(let k of fields){let el=$(k);if(typeof o[k]!==typeof sample(examples[0])[k]||el.tagName==='SELECT'&&![...el.options].some(v=>v.value===String(o[k]))||typeof o[k]==='number'&&(!Number.isInteger(o[k])||el.min&&o[k]<+el.min||el.max&&o[k]>+el.max))throw Error('Check '+k)}
  return o
@@ -60,7 +62,7 @@ function paint(fit=false){
 function stop(){playing=false;$('play').textContent='▶ Play'}
 function sync(fit=false){
  stop();for(let k of fields)$(k).value=p[k]
- surfaceMap();paint(fit);dirty=true;$('time').value=0;$('clock').textContent='0.0 s';$('stats').textContent='';$('view').style.opacity=.28
+ $('qualityRow').style.display=['labelled','aerial','shade'].includes(p.surface)?'flex':'none';surfaceMap();paint(fit);dirty=true;$('time').value=0;$('clock').textContent='0.0 s';$('stats').textContent='';$('view').style.opacity=.28
  $('play').disabled=$('export').disabled=$('time').disabled=true
  status('Prepare the preview to see your changes.')
  try{localStorage.relief=JSON.stringify(p)}catch{status('Autosave unavailable. Download your project.')}
@@ -138,8 +140,11 @@ async function run(f){
 }
 bind('cancel',()=>controller?.abort())
 function prepare(){if(!p.points.length)return status('Click the map to choose a location.')
+ $('play').disabled=$('export').disabled=$('time').disabled=true;dirty=true
  run(async signal=>{
- let next=await build(p,activeKey(),signal,notify);scene?.dispose();scene=next;draw();dirty=false
+ let next=await build(p,activeKey(),signal,notify)
+ try{next.render($('view'),$('time').value/10000)}catch(e){next.dispose();throw e}
+ scene?.dispose();scene=next;dirty=false;cacheInfo()
  $('view').style.opacity=1;$('play').disabled=$('export').disabled=$('time').disabled=false;$('stats').textContent=scene.stats;status('Ready to play or export. Terrain is fixed for this shot.')
  })}
 bind('prepare',prepare)
@@ -165,8 +170,8 @@ $('find').onsubmit=async e=>{
 function dialog(html){$('body').innerHTML=html;$('dialog').showModal()}
 bind('close',()=>$('dialog').close())
 bind('export',()=>{
- stop();dialog('<h2>Export video</h2><label>Resolution<select id=res><option>720</option><option selected>1080</option><option>1440</option><option>2160</option></select></label><label>Frames per second<select id=fps><option>24</option><option>25</option><option selected>30</option><option>60</option></select></label><label>Quality<select id=quality><option value=".13">Standard</option><option value=".23">High</option></select></label><p>16:9 · H.264 MP4 or VP9 WebM depending on this browser. Keep the tab open.</p>')
- function start(disk){$('dialog').close();run(async signal=>{let file=await movie(scene,p,+$('res').value,+$('fps').value,+$('quality').value,signal,notify,disk);status('Export complete · '+file)})}
+ stop();dialog('<h2>Export video</h2><label>Resolution<select id=res><option>720</option><option selected>1080</option><option>1440</option><option>2160</option></select></label><label>Frames per second<select id=fps><option>24</option><option>25</option><option selected>30</option><option>60</option></select></label><label>Video quality<select id=bitrate><option value=".13">Standard</option><option value=".23">High</option></select></label><p>16:9 · H.264 MP4 or VP9 WebM depending on this browser. Keep the tab open.</p>')
+ function start(disk){$('dialog').close();run(async signal=>{let file=await movie(scene,p,+$('res').value,+$('fps').value,+$('bitrate').value,signal,notify,disk);status('Export complete · '+file)})}
  button('body','Download video',()=>start(false));if(window.showSaveFilePicker)button('body','Write directly to disk',()=>start(true))
  button('body','Save still',()=>$('view').toBlob(b=>save(b,p.name+'.png')))
 })
@@ -182,7 +187,13 @@ bind('projects',()=>{stop();
  for(let k of Object.keys(localStorage).filter(k=>k.startsWith('shot:'))){$('body').append(document.createElement('hr'));button('body',k.slice(5),()=>{change(validate(JSON.parse(localStorage[k])),true);$('dialog').close()});button('body','Remove',()=>{if(confirm('Remove this saved copy?')){localStorage.removeItem(k);$('projects').click()}})}
 })
 bind('help',()=>{
- dialog(`<h2>Relief 0.1</h2><p>Choose an example or find a place. A single point creates a circular shot. Clear the route and click along a valley for a flyover. The line shows your control points. The camera rounds corners. The Ōrongorongo example follows the connected upper reach only. Terrain sampling is approximate. Check tight bends in the preview.</p><img src="guide.jpg" alt="Aoraki orbit in the editor"><p>Change duration for speed. Dramatic lowers nominal clearance to 75% and increases banking on routes. Survey doubles clearance. Ascent adds twice the clearance during the shot. Orbit height accounts for the highest sampled ground and the subject.</p><p>Prepare preview after changes. Scrub to check the view, then export. Try 720p first on slower computers. Use direct disk output for long shots. If WebCodecs fails use recent desktop Chrome or Edge with hardware acceleration. Cancel stops the current job.</p><p>The terrain colours represent height and slope. Blue includes all zero elevations. The distance fade hides the boundary of the local model. Select Local or Close for smaller areas. Large shots reduce detail automatically.</p><p>New shots start with LINZ aerial, LINZ elevation and place names. Choose LINZ aerial to hide labels or LINZ Topo for printed cartography. Labels in the shot use the central four by four tiles and hide behind terrain. Historical imagery uses modern LINZ elevation. Shaded relief (backup) uses Mapzen. Select Prepare preview after changing the surface. Relief uses a public <a href="https://basemaps.linz.govt.nz/" target="_blank">LINZ Basemaps</a> key. An optional replacement lasts for this page only. Clear the field to restore the default. If access fails, select Shaded relief. Historical layers are mosaics with varying dates and coverage. Split uses the same terrain for both periods. Check imagery rights and regional credits before distribution.</p><p>Projects accepts version 1 JSON and the first GeoJSON point or line in WGS84. Remove named copies there. Clearing site data also erases the autosave. Files remain local. Map requests reveal the area to providers and searches go to ArcGIS.</p><p>Duane Wilkins · <a href="mailto:pm4gis@gmail.com">pm4gis@gmail.com</a> · <a href="credits.txt">Data and software credits</a></p>`)
+ dialog(`<h2>Relief 0.2</h2><p>Choose an example or find a place. A single point creates a circular shot. Clear the route and click along a valley for a flyover. The line shows your control points. The camera rounds corners. The Ōrongorongo example follows the connected upper reach only. Terrain sampling is approximate. Check tight bends in the preview.</p><img src="guide.jpg" alt="Aoraki orbit in the editor"><p>Change duration for speed. Dramatic lowers nominal clearance to 75% and increases banking on routes. Survey doubles clearance. Ascent adds twice the clearance during the shot. Orbit height accounts for the highest sampled ground and the subject.</p><p>Prepare preview after changes. Scrub to check the view, then export. Try 720p first on slower computers. Use direct disk output for long shots. If WebCodecs fails use recent desktop Chrome or Edge with hardware acceleration. Cancel stops the current job.</p><p>The terrain colours represent height and slope. Blue includes all zero elevations. Aerial and LINZ hillshade shots prepare finer tiles along the camera path and broader tiles in the distance. Standard, High and Ultra increase terrain or imagery detail and download size. Topo, historical and backup shots retain a uniform grid. Use Standard on slower computers. The cache contains geographic tiles that can reveal areas you visited. Disable and clear it for sensitive work. Select Local or Close for smaller areas. Large shots reduce detail automatically.</p><p>New shots start with LINZ aerial, LINZ elevation and place names. Choose LINZ aerial to hide labels or LINZ Topo for printed cartography. Labels in the shot use the central four by four tiles and hide behind terrain. Historical imagery uses modern LINZ elevation. Shaded relief (backup) uses Mapzen. Select Prepare preview after changing the surface. Relief uses a public <a href="https://basemaps.linz.govt.nz/" target="_blank">LINZ Basemaps</a> key. An optional replacement lasts for this page only. Clear the field to restore the default. If access fails, select Shaded relief. Historical layers are mosaics with varying dates and coverage. Split uses the same terrain for both periods. Check imagery rights and regional credits before distribution.</p><p>Projects accepts version 1 JSON and the first GeoJSON point or line in WGS84. Remove named copies there. Clearing site data also erases the autosave. Files remain local. Map requests reveal the area to providers and searches go to ArcGIS.</p><p>Duane Wilkins · <a href="mailto:pm4gis@gmail.com">pm4gis@gmail.com</a> · <a href="credits.txt">Data and software credits</a></p>`)
  button('body','Try the Aoraki orbit',()=>{$('dialog').close();change(sample(examples[0]),true);prepare()})
 })
-sync(true);prepare()
+async function cacheInfo(){
+ try{$('cacheCount').textContent=(await countTiles())+' of 384 tiles stored'}catch{$('cacheCount').textContent='Storage unavailable'}
+}
+$('cacheOn').checked=enabled()
+$('cacheOn').onchange=()=>{try{localStorage.reliefCache=$('cacheOn').checked?'on':'off'}catch{status('Storage preference unavailable')}}
+bind('clearCache',async()=>{try{await clearTiles();cacheInfo();status('Relief tile cache cleared. Projects unchanged.')}catch{status('Storage unavailable')}})
+cacheInfo();sync(true);prepare()

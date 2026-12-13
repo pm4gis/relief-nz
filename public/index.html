@@ -11,13 +11,16 @@
 <label>Movement<select id=motion><option>Scenic</option><option>Dramatic</option><option>Ascent</option><option>Survey</option></select></label>
 <label>Clearance (m)<input type=number min=50 max=12000 id=height></label>
 <label id=orbit>Orbit radius (m)<input type=number min=150 max=20000 id=radius></label>
+<label id=qualityRow>Terrain quality<select id=quality><option>Standard</option><option>High</option><option>Ultra</option></select></label>
 <details><summary>Landscape and titles</summary>
 
 <label>Override key<input id=key type=password placeholder="Public key active"></label>
-<label>Detail<select id=detail><option value=11>Regional</option><option value=13>Local</option><option value=15>Close</option></select></label>
+<label>Area detail<select id=detail><option value=11>Regional</option><option value=13>Local</option><option value=15>Close</option></select></label>
 <label>Light<select id=light><option>Daylight</option><option>Warm</option><option>Cool</option></select></label>
 <label>Distance haze<input id=haze type=range min=0 max=100></label>
 <label>Opening title<input id=title maxlength=90></label>
+<label>Reuse LINZ tiles<input type=checkbox id=cacheOn></label>
+<div class=row><span id=cacheCount></span><button id=clearCache>Clear cache</button></div>
 </details>
 <button id=prepare class=primary>Prepare preview</button>
 </aside>
