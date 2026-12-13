@@ -11,6 +11,8 @@ export const sources={
  terrain:'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
  names:'https://services.arcgis.com/xdsHIIxuCWByZiCB/ArcGIS/rest/services/LINZ_NZ_Place_Names/FeatureServer/0/query',
  dem:root+'elevation/WebMercatorQuad/{z}/{x}/{y}.png?pipeline=terrain-rgb&api=',
+ topo:root+'topo-raster/WebMercatorQuad/{z}/{x}/{y}.webp?api=',
+ labels:root+'topographic-v2/WebMercatorQuad/{z}/{x}/{y}.pbf?api=',
  aerial:root+'aerial/WebMercatorQuad/{z}/{x}/{y}.webp?api=',
  pre:root+'scanned-aerial-imagery-pre-1990-01-01/WebMercatorQuad/{z}/{x}/{y}.webp?api=',
  post:root+'scanned-aerial-imagery-post-1989-12-31/WebMercatorQuad/{z}/{x}/{y}.webp?api='}

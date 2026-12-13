@@ -1,3 +1,4 @@
+import {shotLabels,drawLabels} from './labels.js'
 import * as T from 'three'
 import {plan,route,sources,dist} from './geo.js'
 export const url=(key,z,x,y,auth='')=>sources[key].replace('{z}',z).replace('{x}',x).replace('{y}',y)+encodeURIComponent(auth)
@@ -33,9 +34,12 @@ let renderer
 export async function build(p,key,signal,notify){
  const g=plan(p),linz=p.surface!=='terrain',split=p.surface==='split'
  if(linz&&!key)throw Error('Add a LINZ Basemaps key in Landscape and titles or choose Shaded relief.')
- let total=split?108:linz?72:36,done=0
+ const labelled=p.surface==='labelled',textured=linz&&p.surface!=='shade'
+ let total=split?108:labelled?88:textured?72:36,done=0
  const get=s=>mosaic(s,g,key,signal,n=>{done+=n;notify('Preparing '+s+' · '+done+' / '+total,done/total)})
- let dem=await get(linz?'dem':'terrain'),images=linz?[await get(split?'pre':p.surface)]:[]
+ let dem=await get(linz?'dem':'terrain'),images=textured?[await get(split?'pre':labelled?'aerial':p.surface)]:[]
+ const names=labelled?await shotLabels(g,key,signal,()=>{done++;notify('Preparing LINZ labels · '+done+' / '+total,done/total)}):[]
+ const projected=new T.Vector3()
  if(split)images.push(await get('aerial'))
  signal.throwIfAborted()
  const N=dem.width,W=g.w*6,step=W/N,H=new Float32Array(N*N),pixels=dem.getContext('2d').getImageData(0,0,N,N).data
@@ -52,7 +56,7 @@ export async function build(p,key,signal,notify){
  let x=i%N,y=Math.floor(i/N),h=H[i],a=(at(x+1,y)-at(x-1,y))/(2*step),b=(at(x,y+1)-at(x,y-1))/(2*step)
  pos.setY(i,h)
  let s=.58+.63*(.76+(p.light==='Warm'?-a:a)*.55+b*.56)/Math.hypot(1,a,b)
- let rgb=linz?[1,1,1].map(()=>.83+.17*s):shade(h,Math.max(.32,s)).map(v=>(v/255)**2.2)
+ let rgb=textured?[1,1,1].map(()=>.83+.17*s):shade(h,Math.max(.32,s)).map(v=>(v/255)**2.2)
  cols.set(rgb,i*3)
  }
  geom.setAttribute('color',new T.BufferAttribute(cols,3))
@@ -89,6 +93,7 @@ export async function build(p,key,signal,notify){
  for(let n=0;n<(split?2:1);n++){
  if(split)mat.map=maps[n]
  R.render(scene,cam);let x=n*w/2,l=split?w/2:w;ctx.drawImage(R.domElement,x,0,l,h,x,0,l,h)}
+ if(labelled)drawLabels(ctx,cam,names,ground,W,projected)
  ctx.save();ctx.fillStyle='white';ctx.shadowColor='#000';ctx.shadowBlur=5
  if(p.title&&t*p.duration<5){ctx.globalAlpha=Math.min(1,5-t*p.duration);ctx.font='600 '+w*.043+'px system-ui';ctx.fillText(p.title,w*.05,h*.84,w*.9);ctx.globalAlpha=1}
  ctx.font=w*.014+'px system-ui'
@@ -96,5 +101,5 @@ export async function build(p,key,signal,notify){
  ctx.fillText(linz?'© Toitū Te Whenua LINZ · CC BY 4.0':'Terrain via Mapzen · © Crown copyright 2011 Land Information New Zealand and the New Zealand Government · USGS / NOAA',w*.02,h*.975,w*.96)
  ctx.restore()
  }
- return {render,update(next){p=next},stats:'Zoom '+g.z+' · '+Math.round(step)+' m mesh · '+total+' tiles',dispose(){maps.forEach(m=>m.dispose());geom.dispose();mat.dispose()}}
+ return {render,update(next){p=next},stats:'Zoom '+g.z+' · '+Math.round(step)+' m mesh · '+total+' tiles'+(labelled?' · '+names.length+' names':''),dispose(){maps.forEach(m=>m.dispose());geom.dispose();mat.dispose()}}
 }

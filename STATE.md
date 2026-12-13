@@ -1,6 +1,6 @@
 # Development state • 13 December 2026
 
-Production https://relief.pm4gis.nz/ on Vercel with DNS only at Cloudflare. Preview https://relief-420et6g2s-duanewilkins-2039s-projects.vercel.app/ may require team access. First Vercel creation defaulted to production on its generated hostname. Subsequent river revision staged separately before production. No existing Manu deployment changed.
+Production https://relief.pm4gis.nz/ on Vercel with DNS only at Cloudflare. Preview https://relief-hnmciw1ia-duanewilkins-2039s-projects.vercel.app/ may require team access. First Vercel creation defaulted to production on its generated hostname. Subsequent river revision staged separately before production. No existing Manu deployment changed.
 
 The Manu, Easy, Cinematic and Manu3D entry HTML matched. Manu2 and Test add React to an ordered script loader. Studio has its own built bundle. Ultra, Earth and 2001 have separate entry points. The public Manu2 repository returned empty, and the guide URL tested returned 404. Review covered published entry points, selected Manu2 loader and LINZ code, supplied history and deployment metadata, not an exhaustive source audit.
 
@@ -22,4 +22,8 @@ Run full-duration 1080p30 and 60 terrain exports on physical GPUs and measure pe
 
 ## Public LINZ configuration update
 
-The supplied public Basemaps key is configured in geo.js. Surface now controls the map and preview. The shaded default is unchanged. All 72 Aoraki imagery and elevation tiles returned HTTP 200 and full opacity. Chromium replayed these tiles through the editor and exported 30 frames in a 1.000 s 720p MP4. A single pre-1990 test tile had imagery but the post-1989 sample was transparent. Full historical comparisons remain unverified.
+The supplied public Basemaps key is configured in geo.js. Surface now controls the map and preview. The initial shaded default was replaced in the next update. All 72 Aoraki imagery and elevation tiles returned HTTP 200 and full opacity. Chromium replayed these tiles through the editor and exported 30 frames in a 1.000 s 720p MP4. A single pre-1990 test tile had imagery but the post-1989 sample was transparent. Full historical comparisons remain unverified.
+
+## LINZ-first update
+
+New shots and examples use LINZ aerial and Topographic v2 place_labels over LINZ terrain-rgb. Existing saved surface choices are preserved. The central 16 vector tiles provide projected names for the shot. Terrain sampling and text bounds limit occluded or overlapping labels. Abrupt label changes remain possible. Topo raster includes printed text. Only the explicit backup uses Mapzen. The 72 new Aoraki vector and Topo test requests returned data or HTTP 204 for empty tiles. Chromium replayed downloaded LINZ tiles for labelled aerial, plain aerial, Topo and LINZ hillshade. The labelled export produced 30 frames in 1.000 s at 720p. Full historical comparison remains untested.

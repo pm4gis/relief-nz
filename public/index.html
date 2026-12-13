@@ -3,7 +3,7 @@
 <main><aside>
 <h3>Location</h3><select id=examples aria-label="Examples"><option value="">Choose an example…</option></select>
 <form id=find><input placeholder="Find a place or lat, lon" id=query required><button>Find</button></form><div id=results></div>
-<label>Surface<select id=surface><option value=terrain>Shaded relief</option><option value=aerial>LINZ aerial</option><option value=pre>Before 1990</option><option value=post>1990 onwards</option><option value=split>Pre-1990 | Current</option></select></label>
+<label>Surface<select id=surface><option value=labelled>LINZ aerial + labels</option><option value=aerial>LINZ aerial</option><option value=topo>LINZ Topo</option><option value=shade>LINZ hillshade</option><option value=pre>LINZ before 1990</option><option value=post>LINZ 1990 onwards</option><option value=split>Pre-1990 | Current</option><option value=terrain>Shaded relief (backup)</option></select></label>
 <div id=map></div>
 <div class=row><button id=clear>Clear route</button><button id=undo>Undo</button><button id=redo>Redo</button></div>
 <p id=hint></p>

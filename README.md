@@ -2,7 +2,7 @@
 
 [Open the editor](https://relief.pm4gis.nz/) · Duane Wilkins · December 2026
 
-Choose Aoraki/Mount Cook or the upper Ōrongorongo River and press Play. Change duration in seconds and select Export video. Use a recent Chrome or Edge desktop browser with WebGL 2 and WebCodecs. Choose Download video for short clips or direct disk output for longer clips. The guide in the editor explains camera settings, sources and local storage.
+New projects start with LINZ aerial, place labels and elevation. The Surface menu includes plain aerial, LINZ Topo, LINZ hillshade, historical imagery, split comparison and a key-free backup. Choose Aoraki/Mount Cook or the upper Ōrongorongo River and press Play. Change duration in seconds and select Export video. Use a recent Chrome or Edge desktop browser with WebGL 2 and WebCodecs. Choose Download video for short clips or direct disk output for longer clips. The guide in the editor explains camera settings, sources and local storage.
 
 ## Build and deployment
 
@@ -25,6 +25,7 @@ The URL templates live in geo.js. The two bundled models are 768 × 768 PNG heig
 | Provider | Format and coverage | Access and fallback |
 |---|---|---|
 | AWS Terrain Tiles via Mapzen | Global Web Mercator PNG 256 px, RGB integer / 256 minus 32768 m. Native resolution varies. | Public direct GET. Bundled samples for two matching extents. Missing tiles stop preparation. |
+| LINZ Topo and labels | Web Mercator topo-raster WebP and topographic-v2 PBF place_labels. Coverage and available names vary with zoom. | Same public key. A maximum of 64 parsed label tiles are held in memory. |
 | LINZ Basemaps | NZ Web Mercator elevation PNG terrain-rgb, RGB integer / 10 minus 10000 m. Aerial and scanned WebP are resampled to 256 px per tile. | Public browser key in geo.js with a page-only override. Choose shaded relief if coverage or access fails. No explicit persistent tile cache. |
 | LINZ NZ Place Names via ArcGIS | NZ features as WGS84 GeoJSON points, up to eight results | Public GET. Use coordinates or examples on failure. |
 
