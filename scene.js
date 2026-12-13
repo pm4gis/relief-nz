@@ -96,8 +96,8 @@ export async function build(p,key,signal,notify){
  if(labelled)drawLabels(ctx,cam,names,ground,W,projected)
  ctx.save();ctx.fillStyle='white';ctx.shadowColor='#000';ctx.shadowBlur=5
  if(p.title&&t*p.duration<5){ctx.globalAlpha=Math.min(1,5-t*p.duration);ctx.font='600 '+w*.043+'px system-ui';ctx.fillText(p.title,w*.05,h*.84,w*.9);ctx.globalAlpha=1}
- ctx.font=w*.014+'px system-ui'
- if(split){ctx.fillRect(w/2,0,2,h);ctx.fillText('Before 1990',20,35);ctx.fillText('Current',w/2+20,35)}
+ if(split){ctx.font=w*.014+'px system-ui';ctx.fillRect(w/2,0,2,h);ctx.fillText('Before 1990',20,35);ctx.fillText('Current',w/2+20,35)}
+ ctx.font=w*.01+'px system-ui'
  ctx.fillText(linz?'© Toitū Te Whenua LINZ · CC BY 4.0':'Terrain via Mapzen · © Crown copyright 2011 Land Information New Zealand and the New Zealand Government · USGS / NOAA',w*.02,h*.975,w*.96)
  ctx.restore()
  }
